@@ -1,0 +1,104 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  sessions  Session[]
+  likes     Like[]
+  payments  Payment[]
+  
+  @@map("users")
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  uid         String   @unique // UUID for anonymous sessions
+  userId      String?  // Optional user ID if logged in
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  s3Key       String?  // S3 key for the uploaded image
+  
+  // Relations
+  user        User?    @relation(fields: [userId], references: [id])
+  looks       Look[]   // Generated looks for this session
+  
+  @@map("sessions")
+}
+
+model Look {
+  id          String   @id @default(cuid())
+  sessionId   String
+  externalId  String   // External ID from n8n/affiliate system
+  description String
+  keywords    String
+  imageUrl    String
+  affiliateUrl String
+  commission  Float    // Commission rate
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  likes       Like[]
+  
+  @@map("looks")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String?
+  sessionId String
+  lookId    String
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User?    @relation(fields: [userId], references: [id])
+  look      Look     @relation(fields: [lookId], references: [id], onDelete: Cascade)
+  
+  @@unique([sessionId, lookId])
+  @@map("likes")
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  userId        String
+  stripeSessionId String @unique
+  stripePaymentIntentId String?
+  amount        Float
+  currency      String   @default("EUR")
+  status        String   // "pending", "succeeded", "failed", "cancelled"
+  subscriptionId String? // For recurring payments
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  user          User     @relation(fields: [userId], references: [id])
+  
+  @@map("payments")
+}
+
+model CleanupLog {
+  id          String   @id @default(cuid())
+  s3Keys      String   // JSON array of deleted S3 keys
+  count       Int
+  executedAt  DateTime @default(now())
+  
+  @@map("cleanup_logs")
+}
