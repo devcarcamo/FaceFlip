@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     .jpeg({ quality: 90 })
     .toBuffer()
 
-    return new NextResponse(collage, {
+    return new NextResponse(collage as any, {
       headers: {
         'Content-Type': 'image/jpeg',
         'Content-Disposition': `attachment; filename="faceflip-collage-${Date.now()}.jpg"`

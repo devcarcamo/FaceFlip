@@ -43,13 +43,15 @@ export const mockKV = {
     set.add(value)
   },
   
-  async spop(key: string, count: number) {
+  async spop(key: string, count: number): Promise<string[]> {
     const set = this.data.get(key) || new Set()
-    const result = []
+    const result: string[] = []
     for (let i = 0; i < count && set.size > 0; i++) {
-      const value = set.values().next().value
-      set.delete(value)
-      result.push(value)
+      const value = Array.from(set)[0]
+      if (value) {
+        set.delete(value)
+        result.push(value as string)
+      }
     }
     return result
   }

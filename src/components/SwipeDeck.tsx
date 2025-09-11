@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import TinderCard from 'react-tinder-card'
+import { useState, useEffect, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Heart, X, Download, Share2 } from 'lucide-react'
@@ -25,6 +25,10 @@ interface SwipeDeckProps {
 export default function SwipeDeck({ looks, uid, onSwipe, onDownloadCollage }: SwipeDeckProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showAd, setShowAd] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const cardRef = useRef<HTMLDivElement>(null)
   
   const canSwipe = currentIndex < looks.length
   const currentLook = looks[currentIndex]
@@ -38,20 +42,57 @@ export default function SwipeDeck({ looks, uid, onSwipe, onDownloadCollage }: Sw
     }
   }, [currentIndex])
 
-  const swiped = (direction: string, lookToDelete: Look) => {
-    onSwipe(direction, lookToDelete)
-    setCurrentIndex(currentIndex + 1)
+  const handleDragStart = (event: any) => {
+    setIsDragging(true)
+    setDragStart({ x: event.clientX, y: event.clientY })
   }
 
-  const outOfFrame = (name: string) => {
-    console.log(`${name} left the screen!`)
+  const handleDrag = (event: any) => {
+    if (!isDragging) return
+    
+    const deltaX = event.clientX - dragStart.x
+    const deltaY = event.clientY - dragStart.y
+    
+    setDragOffset({ x: deltaX, y: deltaY })
   }
 
-  const swipe = (dir: string) => {
-    if (canSwipe) {
-      // @ts-ignore - TinderCard types are not perfect
-      document.querySelector(`#card-${currentLook.id}`)?.swipe(dir)
+  const handleDragEnd = () => {
+    if (!isDragging) return
+    
+    const threshold = 100 // Minimum distance to count as swipe
+    const { x: deltaX } = dragOffset
+    
+    if (Math.abs(deltaX) > threshold) {
+      const direction = deltaX > 0 ? 'right' : 'left'
+      handleSwipe(direction)
     }
+    
+    setIsDragging(false)
+    setDragOffset({ x: 0, y: 0 })
+  }
+
+  const handleSwipe = (direction: string) => {
+    if (currentLook) {
+      onSwipe(direction, currentLook)
+      setCurrentIndex(currentIndex + 1)
+    }
+  }
+
+  const handleButtonClick = (direction: string) => {
+    if (canSwipe) {
+      handleSwipe(direction)
+    }
+  }
+
+  const getRotation = () => {
+    if (!isDragging) return 0
+    return dragOffset.x * 0.1 // Rotate based on horizontal drag
+  }
+
+  const getOpacity = () => {
+    if (!isDragging) return 1
+    const distance = Math.abs(dragOffset.x)
+    return Math.max(0.3, 1 - distance / 300)
   }
 
   if (looks.length === 0) {
@@ -109,32 +150,89 @@ export default function SwipeDeck({ looks, uid, onSwipe, onDownloadCollage }: Sw
 
       {/* Tinder Cards */}
       <div className="relative h-96 mb-4">
-        {looks.map((look, index) => (
-          <TinderCard
+        {/* Background cards (stacked) */}
+        {looks.slice(currentIndex + 1, currentIndex + 3).map((look, index) => (
+          <div
             key={look.id}
-            id={`card-${look.id}`}
-            className={`absolute w-full h-full ${index === currentIndex ? 'z-10' : 'z-0'}`}
-            onSwipe={(dir) => swiped(dir, look)}
-            onCardLeftScreen={() => outOfFrame(look.id)}
-            preventSwipe={['up', 'down']}
+            className="absolute w-full h-full transition-all duration-300"
+            style={{
+              zIndex: 10 - index,
+              transform: `scale(${1 - index * 0.05}) translateY(${index * 8}px)`,
+              opacity: 0.6 - index * 0.2
+            }}
           >
-            <Card className="w-full h-full cursor-pointer">
+            <Card className="w-full h-full">
               <CardContent className="p-0 h-full">
                 <div className="relative h-full">
                   <img
                     src={look.imageUrl}
                     alt={look.desc}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover blur-sm"
                   />
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-                    <h3 className="text-white font-semibold mb-1">{look.desc}</h3>
-                    <p className="text-white/80 text-sm">{look.keywords}</p>
-                  </div>
+                  <div className="absolute inset-0 bg-black/30" />
                 </div>
               </CardContent>
             </Card>
-          </TinderCard>
+          </div>
         ))}
+
+        {/* Current card (draggable) */}
+        <AnimatePresence>
+          {currentLook && (
+            <motion.div
+              ref={cardRef}
+              className="absolute w-full h-full z-20 cursor-grab active:cursor-grabbing"
+              style={{
+                x: dragOffset.x,
+                y: dragOffset.y,
+                rotate: getRotation(),
+                opacity: getOpacity()
+              }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.2}
+              onDragStart={handleDragStart}
+              onDrag={handleDrag}
+              onDragEnd={handleDragEnd}
+              whileTap={{ scale: 1.02 }}
+              exit={{ 
+                x: dragOffset.x > 0 ? 400 : -400,
+                opacity: 0,
+                transition: { duration: 0.3 }
+              }}
+            >
+              <Card className="w-full h-full shadow-lg">
+                <CardContent className="p-0 h-full">
+                  <div className="relative h-full">
+                    <img
+                      src={currentLook.imageUrl}
+                      alt={currentLook.desc}
+                      className="w-full h-full object-cover"
+                    />
+                    
+                    {/* Swipe indicators */}
+                    {isDragging && Math.abs(dragOffset.x) > 50 && (
+                      <div className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
+                        dragOffset.x > 0 ? 'bg-green-500/20' : 'bg-red-500/20'
+                      }`}>
+                        <div className={`text-6xl font-bold ${
+                          dragOffset.x > 0 ? 'text-green-500' : 'text-red-500'
+                        }`}>
+                          {dragOffset.x > 0 ? '♥' : '✕'}
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+                      <h3 className="text-white font-semibold mb-1">{currentLook.desc}</h3>
+                      <p className="text-white/80 text-sm">{currentLook.keywords}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Action Buttons */}
@@ -143,7 +241,7 @@ export default function SwipeDeck({ looks, uid, onSwipe, onDownloadCollage }: Sw
           variant="outline"
           size="lg"
           className="rounded-full w-16 h-16 border-red-500 text-red-500 hover:bg-red-50"
-          onClick={() => swipe('left')}
+          onClick={() => handleButtonClick('left')}
           disabled={!canSwipe}
         >
           <X className="w-8 h-8" />
@@ -153,7 +251,7 @@ export default function SwipeDeck({ looks, uid, onSwipe, onDownloadCollage }: Sw
           variant="outline"
           size="lg"
           className="rounded-full w-16 h-16 border-green-500 text-green-500 hover:bg-green-50"
-          onClick={() => swipe('right')}
+          onClick={() => handleButtonClick('right')}
           disabled={!canSwipe}
         >
           <Heart className="w-8 h-8" />

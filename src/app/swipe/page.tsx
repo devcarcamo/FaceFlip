@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import SwipeDeck from '@/components/SwipeDeck'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,7 +16,7 @@ interface Look {
   affiliateUrl: string
 }
 
-export default function SwipePage() {
+function SwipeContent() {
   const searchParams = useSearchParams()
   const uid = searchParams.get('id')
   const [looks, setLooks] = useState<Look[]>([])
@@ -212,5 +212,20 @@ export default function SwipePage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function SwipePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 to-pink-50">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Cargando tus looks...</p>
+        </div>
+      </div>
+    }>
+      <SwipeContent />
+    </Suspense>
   )
 }
