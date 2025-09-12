@@ -24,50 +24,6 @@ function SwipeContent() {
   const [error, setError] = useState<string | null>(null)
   const [likedItems, setLikedItems] = useState<Look[]>([])
 
-  // Mock data - in production, this would come from KV storage
-  const mockLooks: Look[] = [
-    {
-      id: "lk19",
-      desc: "Crop top verde + wide jeans",
-      keywords: "crop,jeans,verde",
-      commission: 0.08,
-      imageUrl: `https://via.placeholder.com/512x896/00ff00/ffffff?text=Look+1`,
-      affiliateUrl: "https://shein.top/xxxx"
-    },
-    {
-      id: "lk20",
-      desc: "Vestido floral verano",
-      keywords: "vestido,floral,verano",
-      commission: 0.10,
-      imageUrl: `https://via.placeholder.com/512x896/ff00ff/ffffff?text=Look+2`,
-      affiliateUrl: "https://shein.top/yyyy"
-    },
-    {
-      id: "lk21",
-      desc: "Blazer negro + camisa blanca",
-      keywords: "blazer,negro,camisa,formal",
-      commission: 0.12,
-      imageUrl: `https://via.placeholder.com/512x896/000000/ffffff?text=Look+3`,
-      affiliateUrl: "https://shein.top/zzzz"
-    },
-    {
-      id: "lk22",
-      desc: "Jeans boyfriend + camiseta oversize",
-      keywords: "jeans,boyfriend,camiseta,casual",
-      commission: 0.08,
-      imageUrl: `https://via.placeholder.com/512x896/0000ff/ffffff?text=Look+4`,
-      affiliateUrl: "https://shein.top/aaaa"
-    },
-    {
-      id: "lk23",
-      desc: "Falda plisada + top básico",
-      keywords: "falda,plisada,top,básico",
-      commission: 0.09,
-      imageUrl: `https://via.placeholder.com/512x896/ffff00/000000?text=Look+5`,
-      affiliateUrl: "https://shein.top/bbbb"
-    }
-  ]
-
   useEffect(() => {
     if (!uid) {
       setError('ID de sesión no válido')
@@ -75,25 +31,70 @@ function SwipeContent() {
       return
     }
 
-    // In production, fetch from KV storage
-    // const fetchData = async () => {
-    //   try {
-    //     const response = await fetch(`/api/get-looks?uid=${uid}`)
-    //     const data = await response.json()
-    //     setLooks(data.looks)
-    //   } catch (err) {
-    //     setError('Error al cargar los looks')
-    //   } finally {
-    //     setLoading(false)
-    //   }
-    // }
-    // fetchData()
+    const fetchLooks = async () => {
+      try {
+        // En producción, esto obtendría los datos desde Vercel KV
+        // Por ahora, simulamos la obtención desde el mock KV
+        const { mockKV } = await import('@/lib/s3')
+        const roomData = await mockKV.hget(`room:${uid}`)
+        
+        if (roomData && roomData.looks) {
+          setLooks(roomData.looks)
+        } else {
+          // Si no hay datos en KV, usar datos de ejemplo
+          const exampleLooks: Look[] = [
+            {
+              id: "example-1",
+              desc: "Vestido floral verano",
+              keywords: "vestido,floral,verano",
+              commission: 0.10,
+              imageUrl: "https://via.placeholder.com/512x896/ff00ff/ffffff?text=Vestido+Floral",
+              affiliateUrl: "https://example.com/vestido"
+            },
+            {
+              id: "example-2",
+              desc: "Jeans boyfriend + camiseta",
+              keywords: "jeans,boyfriend,camiseta,casual",
+              commission: 0.08,
+              imageUrl: "https://via.placeholder.com/512x896/0000ff/ffffff?text=Jeans+Boyfriend",
+              affiliateUrl: "https://example.com/jeans"
+            },
+            {
+              id: "example-3",
+              desc: "Blazer negro + camisa blanca",
+              keywords: "blazer,negro,camisa,formal",
+              commission: 0.12,
+              imageUrl: "https://via.placeholder.com/512x896/000000/ffffff?text=Blazer+Formal",
+              affiliateUrl: "https://example.com/blazer"
+            },
+            {
+              id: "example-4",
+              desc: "Falda plisada + top básico",
+              keywords: "falda,plisada,top,basico",
+              commission: 0.09,
+              imageUrl: "https://via.placeholder.com/512x896/ffff00/000000?text=Falda+Plisada",
+              affiliateUrl: "https://example.com/falda"
+            },
+            {
+              id: "example-5",
+              desc: "Conjunto deportivo elegante",
+              keywords: "deportivo,elegante,comodo",
+              commission: 0.11,
+              imageUrl: "https://via.placeholder.com/512x896/00ffff/000000?text=Deportivo+Elegante",
+              affiliateUrl: "https://example.com/deportivo"
+            }
+          ]
+          setLooks(exampleLooks)
+        }
+      } catch (err) {
+        console.error('Error fetching looks:', err)
+        setError('Error al cargar los looks')
+      } finally {
+        setLoading(false)
+      }
+    }
 
-    // For now, use mock data
-    setTimeout(() => {
-      setLooks(mockLooks)
-      setLoading(false)
-    }, 1000)
+    fetchLooks()
   }, [uid])
 
   const handleSwipe = async (direction: string, look: Look) => {
@@ -193,6 +194,16 @@ function SwipeContent() {
           
           <div className="w-20" /> {/* Spacer for alignment */}
         </div>
+
+        {/* Debug Info (solo para desarrollo) */}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+            <p className="text-sm text-blue-800">
+              <strong>Debug:</strong> UID: {uid} | Looks: {looks.length} | 
+              n8n URL: {process.env.N8N_WEBHOOK_URL || 'No configurada'}
+            </p>
+          </div>
+        )}
 
         {/* Main Content */}
         <div className="flex flex-col items-center">

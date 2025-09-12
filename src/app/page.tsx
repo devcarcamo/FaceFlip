@@ -5,19 +5,27 @@ import { useRouter } from 'next/navigation'
 import WebcamCapture from '@/components/WebcamCapture'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Loader2, Sparkles, Shirt, Zap } from 'lucide-react'
+import { Loader2, Sparkles, Shirt, Zap, AlertCircle } from 'lucide-react'
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false)
-  const [generatedUid, setGeneratedUid] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [debugInfo, setDebugInfo] = useState<any>(null)
   const router = useRouter()
 
   const handleCapture = async (imageData: string) => {
     setIsLoading(true)
+    setError(null)
+    setDebugInfo(null)
+    
     try {
+      console.log('Iniciando captura...')
+      
       // Convert base64 to blob
       const response = await fetch(imageData)
       const blob = await response.blob()
+      
+      console.log('Blob creado, tamaño:', blob.size, 'bytes')
       
       // Send to API
       const apiResponse = await fetch('/api/generate', {
@@ -28,18 +36,28 @@ export default function Home() {
         body: blob
       })
 
+      console.log('API Response status:', apiResponse.status)
+
       if (!apiResponse.ok) {
-        throw new Error('Error al generar los looks')
+        const errorText = await apiResponse.text()
+        console.error('API Error:', errorText)
+        throw new Error(`Error al generar los looks: ${apiResponse.status}`)
       }
 
       const data = await apiResponse.json()
-      setGeneratedUid(data.uid)
+      console.log('API Response data:', data)
       
-      // Redirect to swipe page
-      router.push(`/swipe?id=${data.uid}`)
+      setDebugInfo(data) // Guardar info para debug
+      
+      if (data.ok && data.uid) {
+        console.log('Redirigiendo a /swipe?id=', data.uid)
+        router.push(`/swipe?id=${data.uid}`)
+      } else {
+        throw new Error('Respuesta inválida del servidor')
+      }
     } catch (error) {
       console.error('Error:', error)
-      alert('Hubo un error al procesar tu imagen. Por favor, intenta de nuevo.')
+      setError(error instanceof Error ? error.message : 'Hubo un error al procesar tu imagen')
     } finally {
       setIsLoading(false)
     }
@@ -47,7 +65,13 @@ export default function Home() {
 
   const handleFileUpload = async (file: File) => {
     setIsLoading(true)
+    setError(null)
+    setDebugInfo(null)
+    
     try {
+      console.log('Iniciando upload de archivo...')
+      console.log('Archivo:', file.name, 'tamaño:', file.size, 'tipo:', file.type)
+      
       const formData = new FormData()
       formData.append('image', file)
 
@@ -56,21 +80,36 @@ export default function Home() {
         body: formData
       })
 
+      console.log('API Response status:', apiResponse.status)
+
       if (!apiResponse.ok) {
-        throw new Error('Error al generar los looks')
+        const errorText = await apiResponse.text()
+        console.error('API Error:', errorText)
+        throw new Error(`Error al generar los looks: ${apiResponse.status}`)
       }
 
       const data = await apiResponse.json()
-      setGeneratedUid(data.uid)
+      console.log('API Response data:', data)
       
-      // Redirect to swipe page
-      router.push(`/swipe?id=${data.uid}`)
+      setDebugInfo(data) // Guardar info para debug
+      
+      if (data.ok && data.uid) {
+        console.log('Redirigiendo a /swipe?id=', data.uid)
+        router.push(`/swipe?id=${data.uid}`)
+      } else {
+        throw new Error('Respuesta inválida del servidor')
+      }
     } catch (error) {
       console.error('Error:', error)
-      alert('Hubo un error al procesar tu imagen. Por favor, intenta de nuevo.')
+      setError(error instanceof Error ? error.message : 'Hubo un error al procesar tu imagen')
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const retryCapture = () => {
+    setError(null)
+    setDebugInfo(null)
   }
 
   if (isLoading) {
@@ -83,6 +122,9 @@ export default function Home() {
             <p className="text-sm text-gray-600 text-center">
               Estamos creando outfits personalizados para ti. Esto puede tardar unos segundos.
             </p>
+            <div className="mt-4 text-xs text-gray-500 text-center">
+              <p>Procesando con n8n...</p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -101,6 +143,36 @@ export default function Home() {
             Descubre tu estilo con IA
           </p>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <Card className="mb-6 border-red-200 bg-red-50">
+            <CardContent className="p-4">
+              <div className="flex items-start space-x-3">
+                <AlertCircle className="w-5 h-5 text-red-500 mt-0.5" />
+                <div className="flex-1">
+                  <h4 className="font-medium text-red-800 mb-1">Error</h4>
+                  <p className="text-sm text-red-700 mb-3">{error}</p>
+                  <Button onClick={retryCapture} size="sm" variant="outline">
+                    Intentar de nuevo
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Debug Info (solo en desarrollo) */}
+        {debugInfo && process.env.NODE_ENV === 'development' && (
+          <Card className="mb-6 border-blue-200 bg-blue-50">
+            <CardContent className="p-4">
+              <h4 className="font-medium text-blue-800 mb-2">Debug Information</h4>
+              <pre className="text-xs text-blue-700 overflow-auto max-h-40">
+                {JSON.stringify(debugInfo, null, 2)}
+              </pre>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Features */}
         <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -147,6 +219,13 @@ export default function Home() {
             onCapture={handleCapture}
             onFileUpload={handleFileUpload}
           />
+        </div>
+
+        {/* Status */}
+        <div className="text-center mb-4">
+          <p className="text-sm text-gray-500">
+            n8n Status: {process.env.N8N_WEBHOOK_URL ? 'Configurado' : 'No configurado'}
+          </p>
         </div>
 
         {/* CTA */}

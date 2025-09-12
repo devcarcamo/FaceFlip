@@ -1,141 +1,342 @@
-# 🚀 Welcome to Z.ai Code Scaffold
+# FaceFlip Web MVP
 
-A modern, production-ready web application scaffold powered by cutting-edge technologies, designed to accelerate your development with [Z.ai](https://chat.z.ai)'s AI-powered coding assistance.
+Aplicación de moda con IA que genera looks personalizados a partir de selfies.
 
-## ✨ Technology Stack
+## 🚀 Características
 
-This scaffold provides a robust foundation built with:
+- 📸 Captura de selfies con cámara web o upload
+- 🤖 Generación de looks con IA (OpenAI + n8n)
+- 👆 Interface Tinder-like para swiping
+- 💳 Integración con Stripe para suscripciones
+- 📱 Diseño responsive y mobile-first
+- 🔒 Cumplimiento RGPD (borrado de datos en 24h)
+- 🎨 Interfaz moderna con Tailwind CSS y shadcn/ui
 
-### 🎯 Core Framework
-- **⚡ Next.js 15** - The React framework for production with App Router
-- **📘 TypeScript 5** - Type-safe JavaScript for better developer experience
-- **🎨 Tailwind CSS 4** - Utility-first CSS framework for rapid UI development
+## 🛠️ Stack Tecnológico
 
-### 🧩 UI Components & Styling
-- **🧩 shadcn/ui** - High-quality, accessible components built on Radix UI
-- **🎯 Lucide React** - Beautiful & consistent icon library
-- **🌈 Framer Motion** - Production-ready motion library for React
-- **🎨 Next Themes** - Perfect dark mode in 2 lines of code
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS
+- **Backend**: Next.js API Routes, n8n (workflow automation)
+- **Base de Datos**: SQLite con Prisma ORM
+- **Almacenamiento**: AWS S3 (imágenes), Vercel KV (sesiones)
+- **Automatización**: n8n self-hosted
+- **Pagos**: Stripe
+- **UI**: shadcn/ui, Framer Motion, Lucide React
 
-### 📋 Forms & Validation
-- **🎣 React Hook Form** - Performant forms with easy validation
-- **✅ Zod** - TypeScript-first schema validation
+## 📋 Requisitos Previos
 
-### 🔄 State Management & Data Fetching
-- **🐻 Zustand** - Simple, scalable state management
-- **🔄 TanStack Query** - Powerful data synchronization for React
-- **🌐 Axios** - Promise-based HTTP client
+- Node.js 18+
+- npm o yarn
+- Cuenta de AWS (opcional)
+- n8n self-hosted
+- Cuenta de Stripe (opcional)
 
-### 🗄️ Database & Backend
-- **🗄️ Prisma** - Next-generation Node.js and TypeScript ORM
-- **🔐 NextAuth.js** - Complete open-source authentication solution
+## 🚀 Instalación y Configuración
 
-### 🎨 Advanced UI Features
-- **📊 TanStack Table** - Headless UI for building tables and datagrids
-- **🖱️ DND Kit** - Modern drag and drop toolkit for React
-- **📊 Recharts** - Redefined chart library built with React and D3
-- **🖼️ Sharp** - High performance image processing
-
-### 🌍 Internationalization & Utilities
-- **🌍 Next Intl** - Internationalization library for Next.js
-- **📅 Date-fns** - Modern JavaScript date utility library
-- **🪝 ReactUse** - Collection of essential React hooks for modern development
-
-## 🎯 Why This Scaffold?
-
-- **🏎️ Fast Development** - Pre-configured tooling and best practices
-- **🎨 Beautiful UI** - Complete shadcn/ui component library with advanced interactions
-- **🔒 Type Safety** - Full TypeScript configuration with Zod validation
-- **📱 Responsive** - Mobile-first design principles with smooth animations
-- **🗄️ Database Ready** - Prisma ORM configured for rapid backend development
-- **🔐 Auth Included** - NextAuth.js for secure authentication flows
-- **📊 Data Visualization** - Charts, tables, and drag-and-drop functionality
-- **🌍 i18n Ready** - Multi-language support with Next Intl
-- **🚀 Production Ready** - Optimized build and deployment settings
-- **🤖 AI-Friendly** - Structured codebase perfect for AI assistance
-
-## 🚀 Quick Start
+### 1. Clonar el repositorio
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
+git clone https://github.com/devcarcamo/FaceFlip.git
+cd FaceFlip
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see your application running.
+### 2. Instalar dependencias
 
-## 🤖 Powered by Z.ai
+```bash
+npm install --legacy-peer-deps
+```
 
-This scaffold is optimized for use with [Z.ai](https://chat.z.ai) - your AI assistant for:
+### 3. Configurar variables de entorno
 
-- **💻 Code Generation** - Generate components, pages, and features instantly
-- **🎨 UI Development** - Create beautiful interfaces with AI assistance  
-- **🔧 Bug Fixing** - Identify and resolve issues with intelligent suggestions
-- **📝 Documentation** - Auto-generate comprehensive documentation
-- **🚀 Optimization** - Performance improvements and best practices
+```bash
+cp .env.local.example .env.local
+```
 
-Ready to build something amazing? Start chatting with Z.ai at [chat.z.ai](https://chat.z.ai) and experience the future of AI-powered development!
+Edita el archivo `.env.local` con tus configuraciones:
 
-## 📁 Project Structure
+```env
+# Configuración de n8n (IMPORTANTE)
+N8N_WEBHOOK_URL=http://localhost:5678/webhook/faceflip-generate/110bb724-cd3c-4dde-bdfe-9cb2a0f50d0b
+
+# Configuración de OpenAI (para n8n)
+OPENAI_API_KEY=sk_tu_key_de_openai
+
+# Configuración de la base de datos
+DATABASE_URL=file:./dev.db
+
+# Opcional: AWS para almacenamiento de imágenes
+AWS_ACCESS_KEY_ID=tu_key_de_aws
+AWS_SECRET_ACCESS_KEY=tu_secret_de_aws
+AWS_S3_TEMP_BUCKET=faceflip-temp
+AWS_S3_ASSETS_BUCKET=faceflip-assets
+
+# Opcional: Stripe para pagos
+STRIPE_SECRET_KEY=sk_test_tu_key_de_stripe
+STRIPE_PRICE_ID=price_tu_id_de_producto
+```
+
+### 4. Configurar la base de datos
+
+```bash
+npm run db:push
+npm run db:generate
+```
+
+### 5. Iniciar n8n (self-hosted)
+
+```bash
+# En una terminal separada
+npx n8n start
+```
+
+n8n debería iniciar en `http://localhost:5678`
+
+### 6. Importar el workflow de n8n
+
+1. Abre `http://localhost:5678` en tu navegador
+2. Importa el workflow de FaceFlip
+3. Asegúrate de que el workflow esté activado
+4. Verifica la URL del webhook
+
+### 7. Iniciar la aplicación
+
+```bash
+npm run dev
+```
+
+La aplicación estará disponible en `http://localhost:3000`
+
+## 🔧 Configuración de n8n
+
+### Workflow Requerido
+
+El workflow de n8n debe tener la siguiente estructura:
+
+```
+[Webhook] → [OpenAI] → [Code] → [Set] → [Respond to Webhook]
+```
+
+### Configuración del Webhook
+
+- **Path**: `faceflip-generate`
+- **Method**: POST
+- **Response URL**: Dejar vacío para respuesta automática
+
+### Configuración de OpenAI
+
+- **Model**: `gpt-4`
+- **System Prompt**:
+  ```
+  Eres un experto en moda. Genera exactamente 5 looks únicos basados en el género y temporada proporcionados. Devuelve ÚNICAMENTE un array JSON válido con esta estructura exacta: [{"id": "unique-id", "desc": "descripción del look", "keywords": "palabra1,palabra2", "commission": 0.08, "imageUrl": "https://via.placeholder.com/512x896/color1/color2?text=Look+1", "affiliateUrl": "https://example.com/product"}]. No incluyas ningún texto adicional, solo el JSON.
+  ```
+
+### Configuración del Nodo Code
+
+```javascript
+// Versión simplificada para testing
+const looks = [
+  {
+    id: "look-1",
+    desc: "Vestido floral verano",
+    keywords: "vestido,floral,verano",
+    commission: 0.10,
+    imageUrl: "https://via.placeholder.com/512x896/ff00ff/ffffff?text=Vestido+Floral",
+    affiliateUrl: "https://example.com/vestido"
+  },
+  // ... más looks
+];
+
+return looks;
+```
+
+### Configuración del Nodo Set
+
+- **Variable Name**: `responseData`
+- **Value**: `{{ $('Code').item.json }}`
+
+### Configuración del Nodo Respond
+
+- **Response Body**: `{{ $json.responseData }}`
+
+## 📱 Uso de la Aplicación
+
+### 1. Captura de Imagen
+
+- Haz clic en "Iniciar Cámara" para usar la webcam
+- O haz clic en "Subir Imagen" para seleccionar un archivo
+- La imagen se procesará y se generarán looks personalizados
+
+### 2. Swipe Interface
+
+- Desliza las tarjetas a la izquierda (❌) o derecha (❤️)
+- Usa los botones X y ❤️ para navegar
+- Los looks que te gusten se guardarán automáticamente
+
+### 3. Descargar Collage
+
+- Después de ver todos los looks, puedes descargar un collage
+- El collage incluirá tus looks favoritos
+
+### 4. Suscripción Pro
+
+- Accede a `/checkout` para suscribirte al plan Pro
+- Beneficios: looks ilimitados, sin marca de agua, informes de tendencias
+
+## 🏗️ Arquitectura
+
+### Frontend (Next.js)
 
 ```
 src/
-├── app/                 # Next.js App Router pages
-├── components/          # Reusable React components
-│   └── ui/             # shadcn/ui components
-├── hooks/              # Custom React hooks
-└── lib/                # Utility functions and configurations
+├── app/
+│   ├── page.tsx              # Página principal
+│   ├── swipe/
+│   │   └── page.tsx          # Interface de swipe
+│   ├── checkout/
+│   │   └── page.tsx          # Página de pago
+│   ├── legal/
+│   │   ├── privacy/
+│   │   │   └── page.tsx      # Política de privacidad
+│   │   └── terms/
+│   │       └── page.tsx      # Términos y condiciones
+│   └── api/
+│       ├── generate/
+│       │   └── route.ts      # Procesar imágenes y generar looks
+│       ├── save/
+│       │   └── route.ts      # Guardar items favoritos
+│       ├── collage/
+│       │   └── route.ts      # Generar collages
+│       ├── cleanup/
+│       │   └── route.ts      # Limpieza GDPR
+│       └── stripe/
+│           └── route.ts      # Integración Stripe
+├── components/
+│   ├── WebcamCapture.tsx    # Componente de cámara
+│   ├── SwipeDeck.tsx        # Interface de swipe
+│   └── AdSlot.tsx          # Anuncios
+└── lib/
+    ├── s3.ts               # Configuración AWS S3
+    ├── db.ts               # Base de datos
+    └── utils.ts             # Utilidades
 ```
 
-## 🎨 Available Features & Components
+### Backend (n8n Workflow)
 
-This scaffold includes a comprehensive set of modern web development tools:
+```
+Webhook → OpenAI → Code → Set → Respond to Webhook
+```
 
-### 🧩 UI Components (shadcn/ui)
-- **Layout**: Card, Separator, Aspect Ratio, Resizable Panels
-- **Forms**: Input, Textarea, Select, Checkbox, Radio Group, Switch
-- **Feedback**: Alert, Toast (Sonner), Progress, Skeleton
-- **Navigation**: Breadcrumb, Menubar, Navigation Menu, Pagination
-- **Overlay**: Dialog, Sheet, Popover, Tooltip, Hover Card
-- **Data Display**: Badge, Avatar, Calendar
+## 🔄 Flujo de Datos
 
-### 📊 Advanced Data Features
-- **Tables**: Powerful data tables with sorting, filtering, pagination (TanStack Table)
-- **Charts**: Beautiful visualizations with Recharts
-- **Forms**: Type-safe forms with React Hook Form + Zod validation
+1. **Usuario sube imagen** → Next.js API
+2. **Next.js llama a n8n webhook** con datos de usuario
+3. **n8n procesa con OpenAI** → Genera looks
+4. **n8n devuelve JSON** → Next.js guarda en KV
+5. **Usuario accede a /swipe** → Obtiene looks desde KV
+6. **Usuario interactúa** → Guarda favoritos en base de datos
 
-### 🎨 Interactive Features
-- **Animations**: Smooth micro-interactions with Framer Motion
-- **Drag & Drop**: Modern drag-and-drop functionality with DND Kit
-- **Theme Switching**: Built-in dark/light mode support
+## 🚀 Despliegue
 
-### 🔐 Backend Integration
-- **Authentication**: Ready-to-use auth flows with NextAuth.js
-- **Database**: Type-safe database operations with Prisma
-- **API Client**: HTTP requests with Axios + TanStack Query
-- **State Management**: Simple and scalable with Zustand
+### Vercel (Recomendado)
 
-### 🌍 Production Features
-- **Internationalization**: Multi-language support with Next Intl
-- **Image Optimization**: Automatic image processing with Sharp
-- **Type Safety**: End-to-end TypeScript with Zod validation
-- **Essential Hooks**: 100+ useful React hooks with ReactUse for common patterns
+1. **Conectar repositorio a Vercel**
+2. **Configurar variables de entorno**
+3. **Desplegar automáticamente**
 
-## 🤝 Get Started with Z.ai
+```bash
+npm run build
+vercel --prod
+```
 
-1. **Clone this scaffold** to jumpstart your project
-2. **Visit [chat.z.ai](https://chat.z.ai)** to access your AI coding assistant
-3. **Start building** with intelligent code generation and assistance
-4. **Deploy with confidence** using the production-ready setup
+### Configuración de Variables en Vercel
 
----
+```env
+N8N_WEBHOOK_URL=https://tu-n8n.com/webhook/...
+OPENAI_API_KEY=sk_...
+DATABASE_URL=postgresql://...
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+STRIPE_SECRET_KEY=sk_test_...
+```
 
-Built with ❤️ for the developer community. Supercharged by [Z.ai](https://chat.z.ai) 🚀
+## 🔒 Seguridad y Compliance
+
+### RGPD Compliance
+
+- ✅ Datos biométricos eliminados en 24 horas
+- ✅ Consentimiento explícito del usuario
+- ✅ Política de privacidad clara
+- ✅ Derecho al olvido implementado
+
+### Seguridad
+
+- ✅ No almacenamiento de datos sensibles
+- ✅ Validación de inputs
+- ✅ Protección CSRF
+- ✅ HTTPS obligatorio
+
+## 📊 Monitoreo
+
+### Desarrollo
+
+- Console logging detallado
+- Debug information en modo desarrollo
+- Error handling con fallbacks
+
+### Producción
+
+- Vercel Analytics
+- Log monitoring
+- Error tracking (recomendado: Sentry)
+
+## 🐛 Troubleshooting
+
+### Problemas Comunes
+
+1. **n8n no responde**
+   - Verifica que n8n esté corriendo en `localhost:5678`
+   - Verifica que el workflow esté activado
+   - Revisa la URL del webhook
+
+2. **Error de cámara**
+   - Verifica permisos del navegador
+   - Usa HTTPS en producción
+   - Prueba con upload de archivos
+
+3. **Error de build**
+   ```bash
+   npm install --legacy-peer-deps
+   npm run build
+   ```
+
+4. **Error de base de datos**
+   ```bash
+   npm run db:push
+   npm run db:generate
+   ```
+
+### Debug Mode
+
+La aplicación incluye información de debug en modo desarrollo:
+
+- Console logging detallado
+- Debug panels con información de API
+- Estado de n8n y variables de entorno
+
+## 🤝 Contribuir
+
+1. Fork del repositorio
+2. Crear feature branch
+3. Hacer commit de cambios
+4. Push al branch
+5. Crear Pull Request
+
+## 📄 Licencia
+
+Este proyecto está bajo la Licencia MIT.
+
+## 🙏 Agradecimientos
+
+- Next.js team por el excelente framework
+- n8n por la increíble plataforma de automatización
+- shadcn/ui por los componentes UI
+- OpenAI por la API de IA generativa

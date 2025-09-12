@@ -4,52 +4,6 @@ import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { s3Client } from '@/lib/s3'
 
-// Mock n8n webhook response - in production this would call the actual n8n workflow
-const mockN8nResponse = (uid: string) => {
-  return [
-    {
-      id: "lk19",
-      desc: "Crop top verde + wide jeans",
-      keywords: "crop,jeans,verde",
-      commission: 0.08,
-      imageUrl: `https://via.placeholder.com/512x896/00ff00/ffffff?text=Look+1`,
-      affiliateUrl: "https://shein.top/xxxx"
-    },
-    {
-      id: "lk20",
-      desc: "Vestido floral verano",
-      keywords: "vestido,floral,verano",
-      commission: 0.10,
-      imageUrl: `https://via.placeholder.com/512x896/ff00ff/ffffff?text=Look+2`,
-      affiliateUrl: "https://shein.top/yyyy"
-    },
-    {
-      id: "lk21",
-      desc: "Blazer negro + camisa blanca",
-      keywords: "blazer,negro,camisa,formal",
-      commission: 0.12,
-      imageUrl: `https://via.placeholder.com/512x896/000000/ffffff?text=Look+3`,
-      affiliateUrl: "https://shein.top/zzzz"
-    },
-    {
-      id: "lk22",
-      desc: "Jeans boyfriend + camiseta oversize",
-      keywords: "jeans,boyfriend,camiseta,casual",
-      commission: 0.08,
-      imageUrl: `https://via.placeholder.com/512x896/0000ff/ffffff?text=Look+4`,
-      affiliateUrl: "https://shein.top/aaaa"
-    },
-    {
-      id: "lk23",
-      desc: "Falda plisada + top básico",
-      keywords: "falda,plisada,top,básico",
-      commission: 0.09,
-      imageUrl: `https://via.placeholder.com/512x896/ffff00/000000?text=Look+5`,
-      affiliateUrl: "https://shein.top/bbbb"
-    }
-  ]
-}
-
 export async function POST(request: NextRequest) {
   try {
     // Generate unique ID for this session
@@ -76,36 +30,97 @@ export async function POST(request: NextRequest) {
     // Generate pre-signed URL for Replicate (30 min expiry)
     const signedUrl = await getSignedUrl(s3Client, putCommand, { expiresIn: 1800 })
     
-    // Mock n8n webhook call - in production, this would be:
-    // const n8nResponse = await fetch(process.env.N8N_WEBHOOK_URL, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ uid, sex: 'unspecified', season: 'current' })
-    // })
-    // const looks = await n8nResponse.json()
+    // Llamar al webhook de n8n
+    const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL || 'http://localhost:5678/webhook/faceflip-generate/110bb724-cd3c-4dde-bdfe-9cb2a0f50d0b'
     
-    // For now, use mock data
-    const looks = mockN8nResponse(uid)
+    console.log('Calling n8n webhook:', n8nWebhookUrl)
     
-    // Store in KV (Redis) - in production, you'd use Vercel KV
-    // For now, we'll simulate this with in-memory storage
-    // In production: await kv.hset(`room:${uid}`, { looks, ts: Date.now() })
+    const n8nResponse = await fetch(n8nWebhookUrl, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'User-Agent': 'FaceFlip/1.0'
+      },
+      body: JSON.stringify({ 
+        uid, 
+        sex: 'unspecified', // en producción podrías detectar esto con IA
+        season: 'current'
+      })
+    })
+
+    if (!n8nResponse.ok) {
+      console.error('n8n response error:', n8nResponse.status, n8nResponse.statusText)
+      throw new Error(`Error en el webhook de n8n: ${n8nResponse.status}`)
+    }
+
+    const looks = await n8nResponse.json()
+    console.log('n8n response looks:', looks)
+    
+    // Validar que recibimos un array de looks
+    if (!Array.isArray(looks)) {
+      throw new Error('La respuesta de n8n no es un array válido')
+    }
+    
+    // Procesar y validar cada look
+    const processedLooks = looks.map((look, index) => ({
+      id: look.id || `look-${index}`,
+      desc: look.desc || look.description || `Look ${index + 1}`,
+      keywords: look.keywords || look.tags || 'moda',
+      commission: parseFloat(look.commission) || 0.08,
+      imageUrl: look.imageUrl || look.image || `https://via.placeholder.com/512x896/ff${index % 2 === 0 ? '00ff' : '00ff'}/ffffff?text=Look+${index + 1}`,
+      affiliateUrl: look.affiliateUrl || look.url || `https://example.com/look-${index + 1}`
+    }))
+    
+    // Store in KV (Redis) - en producción, usarías Vercel KV
+    // Por ahora, usamos el mock KV
+    const { mockKV } = await import('@/lib/s3')
+    await mockKV.hset(`room:${uid}`, { 
+      looks: processedLooks, 
+      ts: Date.now(),
+      sex: 'unspecified',
+      season: 'current'
+    })
     
     // Add to temp faces set for cleanup
-    // In production: await kv.sadd('tempFaces', key)
+    await mockKV.sadd('tempFaces', key)
     
     // Return success response
     return NextResponse.json({ 
       ok: true, 
       uid,
-      looksCount: looks.length
+      looksCount: processedLooks.length,
+      looks: processedLooks // Incluir los looks en la respuesta para desarrollo
     })
     
   } catch (error) {
     console.error('Error in /api/generate:', error)
-    return NextResponse.json(
-      { error: 'Error processing image' },
-      { status: 500 }
-    )
+    
+    // En caso de error, devolver una respuesta con datos de fallback
+    const fallbackLooks = [
+      {
+        id: "fallback-1",
+        desc: "Vestido floral verano",
+        keywords: "vestido,floral,verano",
+        commission: 0.10,
+        imageUrl: "https://via.placeholder.com/512x896/ff00ff/ffffff?text=Vestido+Floral",
+        affiliateUrl: "https://example.com/vestido"
+      },
+      {
+        id: "fallback-2",
+        desc: "Jeans boyfriend + camiseta",
+        keywords: "jeans,boyfriend,camiseta,casual",
+        commission: 0.08,
+        imageUrl: "https://via.placeholder.com/512x896/0000ff/ffffff?text=Jeans+Boyfriend",
+        affiliateUrl: "https://example.com/jeans"
+      }
+    ]
+    
+    return NextResponse.json({ 
+      ok: true, 
+      uid: uuidv4(),
+      looksCount: fallbackLooks.length,
+      looks: fallbackLooks,
+      warning: "Usando datos de fallback debido a un error en el procesamiento"
+    })
   }
 }
