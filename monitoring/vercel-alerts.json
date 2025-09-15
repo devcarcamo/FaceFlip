@@ -1,0 +1,122 @@
+{
+  "alerts": [
+    {
+      "name": "High Error Rate",
+      "description": "Alert when function error rate exceeds 5%",
+      "condition": {
+        "metric": "function_error_rate",
+        "threshold": 0.05,
+        "operator": "greater_than",
+        "timeWindow": "5m"
+      },
+      "channels": ["email", "slack"],
+      "severity": "high"
+    },
+    {
+      "name": "Slow Response Time",
+      "description": "Alert when average response time exceeds 5 seconds",
+      "condition": {
+        "metric": "function_duration_p95",
+        "threshold": 5000,
+        "operator": "greater_than",
+        "timeWindow": "10m"
+      },
+      "channels": ["email"],
+      "severity": "medium"
+    },
+    {
+      "name": "n8n Webhook Failures",
+      "description": "Alert when n8n webhook calls fail repeatedly",
+      "condition": {
+        "metric": "custom_n8n_failures",
+        "threshold": 10,
+        "operator": "greater_than",
+        "timeWindow": "15m"
+      },
+      "channels": ["email", "slack"],
+      "severity": "high"
+    },
+    {
+      "name": "Database Connection Issues",
+      "description": "Alert when database connections fail",
+      "condition": {
+        "metric": "custom_db_connection_failures",
+        "threshold": 5,
+        "operator": "greater_than",
+        "timeWindow": "5m"
+      },
+      "channels": ["email", "slack"],
+      "severity": "critical"
+    },
+    {
+      "name": "GDPR Cleanup Failures",
+      "description": "Alert when GDPR cleanup job fails",
+      "condition": {
+        "metric": "custom_gdpr_cleanup_failures",
+        "threshold": 1,
+        "operator": "greater_than",
+        "timeWindow": "1h"
+      },
+      "channels": ["email"],
+      "severity": "medium"
+    },
+    {
+      "name": "High Memory Usage",
+      "description": "Alert when function memory usage is consistently high",
+      "condition": {
+        "metric": "function_memory_usage",
+        "threshold": 0.9,
+        "operator": "greater_than",
+        "timeWindow": "10m"
+      },
+      "channels": ["email"],
+      "severity": "medium"
+    },
+    {
+      "name": "Stripe Webhook Failures",
+      "description": "Alert when Stripe webhooks fail to process",
+      "condition": {
+        "metric": "custom_stripe_webhook_failures",
+        "threshold": 3,
+        "operator": "greater_than",
+        "timeWindow": "30m"
+      },
+      "channels": ["email", "slack"],
+      "severity": "high"
+    }
+  ],
+  "channels": {
+    "email": {
+      "type": "email",
+      "recipients": ["admin@faceflip.com", "dev@faceflip.com"]
+    },
+    "slack": {
+      "type": "slack",
+      "webhook_url": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK",
+      "channel": "#alerts"
+    }
+  },
+  "dashboards": [
+    {
+      "name": "Production Health",
+      "metrics": [
+        "function_invocations",
+        "function_errors",
+        "function_duration",
+        "bandwidth_usage",
+        "custom_active_users",
+        "custom_conversion_rate"
+      ]
+    },
+    {
+      "name": "Business Metrics",
+      "metrics": [
+        "custom_daily_signups",
+        "custom_pro_conversions",
+        "custom_affiliate_clicks",
+        "custom_revenue",
+        "custom_churn_rate"
+      ]
+    }
+  ]
+}

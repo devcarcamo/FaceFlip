@@ -6,6 +6,7 @@ import SwipeDeck from '@/components/SwipeDeck'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Loader2, Download, ArrowLeft } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
 
 interface Look {
   id: string
@@ -19,6 +20,7 @@ interface Look {
 function SwipeContent() {
   const searchParams = useSearchParams()
   const uid = searchParams.get('id')
+  const { user } = useAuth()
   const [looks, setLooks] = useState<Look[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -33,10 +35,9 @@ function SwipeContent() {
 
     const fetchLooks = async () => {
       try {
-        // En producción, esto obtendría los datos desde Vercel KV
-        // Por ahora, simulamos la obtención desde el mock KV
-        const { mockKV } = await import('@/lib/s3')
-        const roomData = await mockKV.hget(`room:${uid}`)
+        // Get data from KV storage (Vercel KV in production)
+        const { kvStore } = await import('@/lib/kv')
+        const roomData = await kvStore.hget(`room:${uid}`)
         
         if (roomData && roomData.looks) {
           setLooks(roomData.looks)
@@ -210,6 +211,7 @@ function SwipeContent() {
           <SwipeDeck
             looks={looks}
             uid={uid || ''}
+            userId={user?.id}
             onSwipe={handleSwipe}
             onDownloadCollage={handleDownloadCollage}
           />

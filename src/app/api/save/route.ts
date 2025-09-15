@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mockKV } from '@/lib/s3'
+import { kvStore } from '@/lib/kv'
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Store liked item in KV
-    await mockKV.lpush(`likes:${uid}`, JSON.stringify(item))
+    await kvStore.lpush(`likes:${uid}`, JSON.stringify(item))
 
     return NextResponse.json({ 
       ok: true, 

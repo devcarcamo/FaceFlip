@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import WebcamCapture from '@/components/WebcamCapture'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { AuthButton } from '@/components/auth/AuthButton'
 import { Loader2, Sparkles, Shirt, Zap, AlertCircle } from 'lucide-react'
 
 export default function Home() {
@@ -135,13 +136,18 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-rose-50 to-pink-50">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            FaceFlip
-          </h1>
-          <p className="text-lg text-gray-600">
-            Descubre tu estilo con IA
-          </p>
+        <div className="flex justify-between items-center mb-8">
+          <div className="text-center flex-1">
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              FaceFlip
+            </h1>
+            <p className="text-lg text-gray-600">
+              Descubre tu estilo con IA
+            </p>
+          </div>
+          <div className="absolute top-4 right-4">
+            <AuthButton />
+          </div>
         </div>
 
         {/* Error Message */}
